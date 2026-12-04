@@ -1,11 +1,9 @@
 """Train and evaluate one BreakHis experiment.
-
 Examples
   python train.py --data-dir /path/to/BreaKHis --model mobilenet_v2 --run-name e1_mobilenet
   python train.py --data-dir ... --model resnet50 --run-name e2_resnet50
   python train.py --data-dir ... --model mobilenet_v2 --loss weighted --run-name e3_weighted
   python train.py --data-dir ... --model mobilenet_v2 --teacher checkpoints/e2_resnet50.pt --run-name e7_distill
-
 Each run writes results/<run-name>.json (config + metrics) and checkpoints/<run-name>.pt.
 """
 import argparse
@@ -52,6 +50,7 @@ def parse_args():
     p.add_argument("--run-name", required=True)
     p.add_argument("--out-dir", default="results")
     p.add_argument("--ckpt-dir", default="checkpoints")
+    p.add_argument("--skip-if-done", action="store_true", help="do nothing if this run's results file already exists")
     return p.parse_args()
 
 
@@ -94,6 +93,9 @@ def cpu_ms_per_image(model, img_size, n=30):
 
 def main():
     args = parse_args()
+    if args.skip_if_done and (Path(args.out_dir) / f"{args.run_name}.json").exists():
+        print(f"{args.run_name} already finished, skipping")
+        return
     seed_everything(args.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     out_dir, ckpt_dir = Path(args.out_dir), Path(args.ckpt_dir)
